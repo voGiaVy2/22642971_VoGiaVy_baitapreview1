@@ -1,0 +1,838 @@
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { View, Text, Image, TouchableOpacity, ScrollView, TextInput, FlatList, SafeAreaView, StyleSheet } from 'react-native';
+import { Search, Filter, Home, Compass, ShoppingCart, Building2, MessageCircle, User } from 'lucide-react-native';
+
+
+const localMedicines = [
+  {
+    id: 1,
+    name: 'Amoxicillin',
+    price: 199.99,
+    star: 4.9,
+    description: 'Used to treat infections such as respiratory tract infections, ear infections...',
+    image: 'https://placehold.co/150x100/4ECDC4/ffffff/png?text=Amoxicillin',
+    category: 'Antibiotic'
+  },
+  {
+    id: 2,
+    name: 'Paracetamol',
+    price: 199.99,
+    star: 4.9,
+    description: 'Used to alleviate mild to moderate pain such as headaches, toothache...',
+    image: 'https://placehold.co/150x100/96CEB4/ffffff/png?text=Paracetamol',
+    category: 'Pain Relief'
+  },
+  {
+    id: 3,
+    name: 'Ibuprofen',
+    price: 199.99,
+    star: 4.9,
+    description: 'Used to treat infections such as respiratory tract infections, ear infections...',
+    image: 'https://placehold.co/150x100/FFEAA7/ffffff/png?text=Ibuprofen',
+    category: 'Pain Relief'
+  },
+  {
+    id: 4,
+    name: 'Aspirin',
+    price: 89.99,
+    star: 4.7,
+    description: 'Pain relief and anti-inflammatory medication for various conditions...',
+    image: 'https://placehold.co/150x100/FF6F61/ffffff/png?text=Aspirin',
+    category: 'Pain Relief'
+  },
+];
+
+
+class MedicineArray {
+  constructor() {
+    this.medicines = [];
+
+    this.imageSourceLinks = [
+      'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=150&h=100&fit=crop',
+      'https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=150&h=100&fit=crop',
+      'https://images.unsplash.com/photo-1585435557343-3b092031d4cc?w=150&h=100&fit=crop',
+      'https://images.unsplash.com/photo-1550572017-edd951b55104?w=150&h=100&fit=crop',
+      'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?w=150&h=100&fit=crop',
+      'https://images.unsplash.com/photo-1576602976047-174e57a47881?w=150&h=100&fit=crop',
+      'https://images.unsplash.com/photo-1563213126-a4273aed2016?w=150&h=100&fit=crop',
+      'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=150&h=100&fit=crop'
+    ];
+    this.fallbackImages = [
+      'https://placehold.co/150x100/4A90E2/ffffff/png?text=Med1',
+      'https://placehold.co/150x100/7ED321/ffffff/png?text=Med2',
+      'https://placehold.co/150x100/D0021B/ffffff/png?text=Med3',
+      'https://placehold.co/150x100/F5A623/ffffff/png?text=Med4',
+      'https://placehold.co/150x100/9013FE/ffffff/png?text=Med5',
+      'https://placehold.co/150x100/FF69B4/ffffff/png?text=Med6',
+      'https://placehold.co/150x100/32CD32/ffffff/png?text=Med7',
+      'https://placehold.co/150x100/FF4500/ffffff/png?text=Med8'
+    ];
+  }
+
+
+  getImageSource(index) {
+    return this.imageSourceLinks[index % this.imageSourceLinks.length] || 
+           this.fallbackImages[index % this.fallbackImages.length];
+  }
+
+
+  addImageSourceLink(url) {
+    this.imageSourceLinks.push(url);
+  }
+
+
+  getImageSourceLinks() {
+    return [...this.imageSourceLinks];
+  }
+
+  async fetchFromMockAPI() {
+    try {
+      const response = await fetch('https://jsonplaceholder.typicode.com/posts');
+      const posts = await response.json();
+      
+      this.medicines = posts.slice(0, 12).map((post, index) => ({
+        id: post.id,
+        name: `Medicine ${post.id}`,
+        price: Math.floor(Math.random() * 500) + 50,
+        star: (Math.random() * 2 + 3).toFixed(1),
+        description: post.body.substring(0, 80) + '...',
+        image: this.getImageSource(index),
+        category: ['Antibiotic', 'Pain Relief', 'Vitamin', 'Supplement'][index % 4],
+        sourceIndex: index
+      }));
+      
+      return this.medicines;
+    } catch (error) {
+      throw new Error('Failed to fetch medicines');
+    }
+  }
+
+  getMedicines() {
+    return [...this.medicines];
+  }
+
+  searchMedicines(query) {
+    return this.medicines.filter(med => 
+      med.name.toLowerCase().includes(query.toLowerCase()) ||
+      med.category.toLowerCase().includes(query.toLowerCase())
+    );
+  }
+
+  
+  sortMedicines(sortBy = 'name') {
+    const sortedMedicines = [...this.medicines];
+    switch(sortBy) {
+      case 'price':
+        return sortedMedicines.sort((a, b) => a.price - b.price);
+      case 'rating':
+        return sortedMedicines.sort((a, b) => parseFloat(b.star) - parseFloat(a.star));
+      default:
+        return sortedMedicines.sort((a, b) => a.name.localeCompare(b.name));
+    }
+  }
+
+  filterByCategory(category) {
+    if (category === 'All') return this.medicines;
+    return this.medicines.filter(med => med.category === category);
+  }
+}
+
+
+const mongoDBLocal = {
+  medicines: [
+    {
+      _id: '674dd7d1dfc4299198087e1',
+      name: 'Aspirin Advanced',
+      price: 299.99,
+      star: 4.8,
+      description: 'Advanced formula for pain relief and inflammation',
+      image: 'https://placehold.co/150x100/50E3C2/ffffff/png?text=Aspirin',
+      category: 'Pain Relief',
+      inStock: true,
+      manufacturer: 'MedCorp',
+      expiryDate: '2025-12-31'
+    },
+    {
+      _id: '674dd7d1dfc4299198087e2',
+      name: 'Vitamin D3',
+      price: 159.99,
+      star: 4.7,
+      description: 'Essential vitamin for bone health and immunity',
+      image: 'https://placehold.co/150x100/BD10E0/ffffff/png?text=VitD3',
+      category: 'Vitamin',
+      inStock: true,
+      manufacturer: 'HealthPlus',
+      expiryDate: '2025-08-15'
+    },
+    {
+      _id: '674dd7d1dfc4299198087e3',
+      name: 'Omega-3',
+      price: 399.99,
+      star: 4.9,
+      description: 'High-quality omega-3 fatty acids for heart health',
+      image: 'https://placehold.co/150x100/F8E71C/ffffff/png?text=Omega3',
+      category: 'Supplement',
+      inStock: false,
+      manufacturer: 'NutraCare',
+      expiryDate: '2025-10-20'
+    }
+  ],
+
+  find(query = {}) {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        let result = this.medicines;
+        if (query.name) {
+          result = result.filter(med => 
+            med.name.toLowerCase().includes(query.name.toLowerCase())
+          );
+        }
+        if (query.category) {
+          result = result.filter(med => med.category === query.category);
+        }
+        if (query.inStock !== undefined) {
+          result = result.filter(med => med.inStock === query.inStock);
+        }
+        resolve(result);
+      }, 500);
+    });
+  },
+
+  findById(id) {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        const medicine = this.medicines.find(med => med._id === id);
+        resolve(medicine);
+      }, 300);
+    });
+  }
+};
+
+const Header = ({ searchQuery, setSearchQuery }) => (
+  <View style={styles.header}>
+
+    <View style={styles.searchContainer}>
+      <Search size={20} color="#666" style={styles.searchIcon} />
+      <TextInput
+        style={styles.searchInput}
+        placeholder="Search here..."
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+      />
+      <View style={styles.filterButton}>
+        <Filter size={20} color="#fff" />
+      </View>
+    </View>
+  </View>
+);
+
+const ConsultationBanner = () => (
+  <View style={styles.consultationBanner}>
+    <View style={styles.bannerContent}>
+      <View style={styles.bannerText}>
+        <Text style={styles.bannerTitle}>Free Consultation</Text>
+        <Text style={styles.bannerSubtitle}>
+          Feel free to consult with one of our experienced doctors for personalized advice.
+        </Text>
+      </View>
+      <View style={styles.bannerImage}>
+        <Text style={styles.doctorPlaceholder}>👩‍⚕️</Text>
+      </View>
+    </View>
+  </View>
+);
+
+const MobileCard = ({ medicine }) => (
+  <View style={styles.mobileCard}>
+    <View style={styles.cardImage}>
+      <Image source={{ uri: medicine.image }} style={styles.productImage} />
+    </View>
+    <View style={styles.cardContent}>
+      <Text style={styles.cardTitle}>{medicine.name}</Text>
+      <View style={styles.priceContainer}>
+        <Text style={styles.price}>${medicine.price}</Text>
+        <Text style={styles.star}>⭐ {medicine.star}</Text>
+      </View>
+      <Text style={styles.cardDescription}>{medicine.description}</Text>
+    </View>
+  </View>
+);
+
+// Screen 1: Home with mobile design
+const Screen1 = ({ searchQuery, setSearchQuery }) => {
+  const [medicines] = useState(localMedicines);
+
+  const filteredMedicines = useMemo(() => {
+    if (!searchQuery) return medicines;
+    return medicines.filter(med =>
+      med.name.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [medicines, searchQuery]);
+
+  return (
+    <SafeAreaView style={styles.screenContainer}>
+      <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+      <ScrollView style={styles.content}>
+        <ConsultationBanner />
+        
+        <View style={styles.sectionHeader}>
+          <View>
+            <Text style={styles.greeting}>Hello, User!</Text>
+            <Text style={styles.subGreeting}>We have some additional suggestions for you.</Text>
+          </View>
+          <TouchableOpacity style={styles.seeAllButton}>
+            <Text>See All →</Text>
+          </TouchableOpacity>
+        </View>
+
+        <FlatList
+          data={filteredMedicines}
+          renderItem={({ item }) => <MobileCard medicine={item} />}
+          keyExtractor={item => item.id.toString()}
+          numColumns={2}
+          contentContainerStyle={styles.medicineGrid}
+        />
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+// Screen 2: Arrays OOP + MockAPI with mobile design
+const Screen2 = ({ searchQuery, setSearchQuery }) => {
+  const [medicines, setMedicines] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const medicineArray = useMemo(() => new MedicineArray(), []);
+
+  const fetchMedicines = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await medicineArray.fetchFromMockAPI();
+      setMedicines(data);
+    } catch (error) {
+      alert('Error: ' + error.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [medicineArray]);
+
+  const handleSearch = useCallback(() => {
+    if (!searchQuery.trim()) {
+      setMedicines(medicineArray.getMedicines());
+      return;
+    }
+    const filtered = medicineArray.searchMedicines(searchQuery);
+    setMedicines(filtered);
+  }, [searchQuery, medicineArray]);
+
+  useEffect(() => {
+    fetchMedicines();
+  }, [fetchMedicines]);
+
+  useEffect(() => {
+    handleSearch();
+  }, [handleSearch]);
+
+  return (
+    <SafeAreaView style={styles.screenContainer}>
+      <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+      <ScrollView style={styles.content}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.greeting}>API Medicines</Text>
+          <TouchableOpacity style={styles.refreshBtn} onPress={fetchMedicines}>
+            <Text>Refresh</Text>
+          </TouchableOpacity>
+        </View>
+
+        {loading ? (
+          <View style={styles.loader}>
+            <Text>Loading...</Text>
+          </View>
+        ) : (
+          <FlatList
+            data={medicines}
+            renderItem={ ({ item }) => <MobileCard medicine={item} /> }
+            keyExtractor={item => item.id.toString()}
+            numColumns={2}
+            contentContainerStyle={styles.medicineGrid}
+          />
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+// Screen 3: Advanced API + Hooks, sửa URL ảnh random
+const Screen3 = ({ searchQuery, setSearchQuery }) => {
+  const [medicines, setMedicines] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState('All');
+
+  const categories = useMemo(() => ['All', 'Antibiotic', 'Pain Relief', 'Vitamin', 'Supplement'], []);
+
+  const fetchMedicines = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await fetch('https://jsonplaceholder.typicode.com/users');
+      const users = await response.json();
+      
+      const medicineData = users.map((user, index) => ({
+        id: user.id,
+        name: `${user.name} Medicine`,
+        price: Math.floor(Math.random() * 800) + 100,
+        star: (Math.random() * 2 + 3).toFixed(1),
+        description: `Advanced medicine by ${user.company.name}. ${user.company.catchPhrase}`,
+        image: `https://placehold.co/150x100/${Math.floor(Math.random()*16777215).toString(16)}/ffffff/png?text=Med${user.id}`,
+        category: categories[index % (categories.length - 1) + 1],
+        company: user.company.name
+      }));
+      
+      setMedicines(medicineData);
+    } catch (error) {
+      alert('Error: Failed to fetch medicines');
+    } finally {
+      setLoading(false);
+    }
+  }, [categories]);
+
+  const filteredMedicines = useMemo(() => {
+    let filtered = medicines;
+    
+    if (selectedCategory !== 'All') {
+      filtered = filtered.filter(med => med.category === selectedCategory);
+    }
+    
+    if (searchQuery.trim()) {
+      filtered = filtered.filter(med =>
+        med.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        med.company.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+    
+    return filtered.sort((a, b) => parseFloat(b.star) - parseFloat(a.star));
+  }, [medicines, selectedCategory, searchQuery]);
+
+  useEffect(() => {
+    fetchMedicines();
+  }, [fetchMedicines]);
+
+  return (
+    <SafeAreaView style={styles.screenContainer}>
+      <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+      <ScrollView style={styles.content}>
+        <ScrollView horizontal style={styles.categoryScroll}>
+          {categories.map(category => (
+            <TouchableOpacity
+              key={category}
+              style={[
+                styles.categoryChip,
+                selectedCategory === category && styles.categoryChipActive
+              ]}
+              onPress={() => setSelectedCategory(category)}
+            >
+              <Text>{category}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        {loading ? (
+          <View style={styles.loader}>
+            <Text>Loading...</Text>
+          </View>
+        ) : (
+          <FlatList
+            data={filteredMedicines}
+            renderItem={ ({ item }) => <MobileCard medicine={item} /> }
+            keyExtractor={item => item.id.toString()}
+            numColumns={2}
+            contentContainerStyle={styles.medicineGrid}
+          />
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+// Screen 4: MongoDB Local + Hooks
+const Screen4 = ({ searchQuery, setSearchQuery }) => {
+  const [medicines, setMedicines] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [showInStockOnly, setShowInStockOnly] = useState(false);
+
+  const fetchMedicines = useCallback(async () => {
+    setLoading(true);
+    try {
+      const query = {};
+      if (searchQuery.trim()) {
+        query.name = searchQuery;
+      }
+      if (showInStockOnly) {
+        query.inStock = true;
+      }
+      
+      const data = await mongoDBLocal.find(query);
+      setMedicines(data);
+    } catch (error) {
+      alert('Error: Failed to fetch medicines from MongoDB');
+    } finally {
+      setLoading(false);
+    }
+  }, [searchQuery, showInStockOnly]);
+
+  useEffect(() => {
+    fetchMedicines();
+  }, [fetchMedicines]);
+
+  return (
+    <SafeAreaView style={styles.screenContainer}>
+      <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+      <ScrollView style={styles.content}>
+        <View style={styles.filterContainer}>
+          <TouchableOpacity
+            style={[
+              styles.stockFilter,
+              showInStockOnly && styles.stockFilterActive
+            ]}
+            onPress={() => setShowInStockOnly(!showInStockOnly)}
+          >
+            <Text>{showInStockOnly ? '✓ In Stock Only' : 'Show All'}</Text>
+          </TouchableOpacity>
+        </View>
+
+        {loading ? (
+          <View style={styles.loader}>
+            <Text>Loading...</Text>
+          </View>
+        ) : (
+          <FlatList
+            data={medicines}
+            renderItem={({ item }) => (
+              <View style={[
+                styles.mobileCard,
+                item.inStock ? {} : styles.outOfStock
+              ]}>
+                <View style={styles.cardImage}>
+                  <Image source={{ uri: item.image }} style={styles.productImage} />
+                </View>
+                <View style={styles.cardContent}>
+                  <Text style={styles.cardTitle}>{item.name}</Text>
+                  <Text style={styles.manufacturer}>by {item.manufacturer}</Text>
+                  <View style={styles.priceContainer}>
+                    <Text style={styles.price}>${item.price}</Text>
+                    <Text style={styles.star}>⭐ {item.star}</Text>
+                  </View>
+                  <Text style={styles.cardDescription}>{item.description}</Text>
+                  <View style={styles.stockStatus}>
+                    <Text style={{
+                      color: item.inStock ? '#28a745' : '#dc3545',
+                      fontSize: 12,
+                      fontWeight: 'bold'
+                    }}>
+                      {item.inStock ? '✓ In Stock' : '✗ Out of Stock'}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            )}
+            keyExtractor={item => item._id}
+            numColumns={2}
+            contentContainerStyle={styles.medicineGrid}
+          />
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const BottomNavigation = ({ currentScreen, setCurrentScreen }) => {
+  const navItems = [
+    { id: 1, icon: Home, label: 'Home' },
+    { id: 2, icon: Compass, label: 'Explore' },
+    { id: 3, icon: ShoppingCart, label: 'My Cart' },
+    { id: 4, icon: Building2, label: 'Hospital' },
+  ];
+
+  return (
+    <View style={styles.bottomNav}>
+      {navItems.map((item, index) => {
+        const Icon = item.icon;
+        const isActive = currentScreen === (index + 1);
+        return (
+          <TouchableOpacity
+            key={item.id}
+            style={[
+              styles.navItem,
+              isActive && styles.navItemActive
+            ]}
+            onPress={() => setCurrentScreen(index + 1)}
+          >
+            <Icon size={20} color={isActive ? '#007BFF' : '#9CA3AF'} />
+            <Text style={{
+              ...styles.navLabel,
+              color: isActive ? '#007BFF' : '#9CA3AF'
+            }}>
+              {item.label}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+};
+
+
+const App = () => {
+  const [currentScreen, setCurrentScreen] = useState(1);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const renderScreen = () => {
+    const props = { searchQuery, setSearchQuery };
+    switch (currentScreen) {
+      case 1: return <Screen1 {...props} />;
+      case 2: return <Screen2 {...props} />;
+      case 3: return <Screen3 {...props} />;
+      case 4: return <Screen4 {...props} />;
+      default: return <Screen1 {...props} />;
+    }
+  };
+
+  return (
+    <View style={styles.app}>
+      {renderScreen()}
+      <BottomNavigation currentScreen={currentScreen} setCurrentScreen={setCurrentScreen} />
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  app: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
+  screenContainer: {
+    flex: 1,
+  },
+  header: {
+    backgroundColor: '#fff',
+    paddingTop: 8,
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    gap: 12,
+  },
+  searchInput: {
+    flex: 1,
+    padding: 12,
+    paddingLeft: 40,
+    backgroundColor: '#F3F4F6',
+    borderRadius: 12,
+    fontSize: 16,
+  },
+  searchIcon: {
+    position: 'absolute',
+    left: 32,
+    zIndex: 1,
+  },
+  filterButton: {
+    backgroundColor: '#007BFF',
+    padding: 12,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  content: {
+    paddingHorizontal: 20,
+    paddingBottom: 100,
+  },
+  consultationBanner: {
+    backgroundColor: '#007BFF',
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 24,
+  },
+  bannerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  bannerText: {
+    flex: 1,
+  },
+  bannerTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#fff',
+    marginBottom: 8,
+  },
+  bannerSubtitle: {
+    fontSize: 14,
+    color: '#fff',
+    opacity: 0.9,
+  },
+  bannerImage: {
+    marginLeft: 16,
+  },
+  doctorPlaceholder: {
+    fontSize: 40,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 20,
+  },
+  greeting: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#007BFF',
+  },
+  subGreeting: {
+    fontSize: 14,
+    color: '#6B7280',
+  },
+  seeAllButton: {
+    backgroundColor: 'transparent',
+    color: '#007BFF',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  refreshBtn: {
+    backgroundColor: '#007BFF',
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+  },
+  medicineGrid: {
+    paddingBottom: 20,
+  },
+  mobileCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 2,
+    margin: 8,
+    flex: 1,
+  },
+  outOfStock: {
+    opacity: 0.6,
+  },
+  cardImage: {
+    width: '100%',
+    height: 120,
+    backgroundColor: '#F8F9FA',
+  },
+  productImage: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
+  },
+  cardContent: {
+    padding: 12,
+  },
+  cardTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 4,
+  },
+  manufacturer: {
+    fontSize: 12,
+    color: '#007BFF',
+    marginBottom: 8,
+  },
+  priceContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  price: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#007BFF',
+  },
+  star: {
+    fontSize: 12,
+    color: '#F59E0B',
+  },
+  cardDescription: {
+    fontSize: 12,
+    color: '#6B7280',
+    lineHeight: 16,
+    numberOfLines: 2,
+    ellipsizeMode: 'tail',
+  },
+  stockStatus: {
+    marginTop: 8,
+  },
+  categoryScroll: {
+    flexDirection: 'row',
+    marginBottom: 20,
+  },
+  categoryChip: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    backgroundColor: '#F3F4F6',
+    color: '#6B7280',
+    borderRadius: 20,
+    fontSize: 14,
+    fontWeight: '500',
+    marginRight: 8,
+  },
+  categoryChipActive: {
+    backgroundColor: '#007BFF',
+    color: '#fff',
+  },
+  filterContainer: {
+    marginBottom: 20,
+  },
+  stockFilter: {
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    backgroundColor: '#F3F4F6',
+    color: '#6B7280',
+    borderRadius: 8,
+    fontSize: 14,
+    width: '100%',
+  },
+  stockFilterActive: {
+    backgroundColor: '#10B981',
+    color: '#fff',
+  },
+  loader: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 200,
+    fontSize: 16,
+    color: '#6B7280',
+  },
+  bottomNav: {
+    position: 'absolute',
+    bottom: 0,
+    width: '100%',
+    backgroundColor: '#fff',
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingVertical: 8,
+    paddingBottom: 20,
+  },
+  navItem: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 4,
+    padding: 8,
+  },
+  navItemActive:{},
+  navLable: {
+    fontSize: 10,
+    fontWeight: '500',
+  }});
+  export default App;
